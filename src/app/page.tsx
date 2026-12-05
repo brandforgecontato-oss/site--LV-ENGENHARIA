@@ -10,6 +10,7 @@ import ParaQuem from "@/components/home/ParaQuem";
 import Faq from "@/components/home/Faq";
 import CtaFinal from "@/components/home/CtaFinal";
 import { site } from "@/lib/site";
+import JsonLd, { faqLd } from "@/components/seo/JsonLd";
 
 export const metadata: Metadata = {
   title: { absolute: "LV Engenharia | Construção e gestão de obras de alto padrão em Goiânia" },
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
+      <JsonLd data={[faqLd()]} />
       <Hero />
       <Manifesto />
       <Servicos />

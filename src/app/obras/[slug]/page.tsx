@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getObra, obras } from "@/content/obras";
 import type { Categoria } from "@/content/types";
 import { site } from "@/lib/site";
+import { serializeJsonLd } from "@/components/seo/JsonLd";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import Cota from "@/components/ui/Cota";
@@ -78,7 +79,7 @@ export default async function ObraPage({ params }: Params) {
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
       {/* Hero */}

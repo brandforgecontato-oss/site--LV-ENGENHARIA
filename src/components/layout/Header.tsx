@@ -23,15 +23,21 @@ export default function Header() {
   const openRef = useRef(false);
   openRef.current = open;
 
-  // Fundo sólido após rolar; esconde ao descer, mostra ao subir.
+  const focusInRef = useRef(false);
+
+  // Fundo sólido após rolar; esconde ao descer, mostra ao subir. Foco dentro do header mantém-no visível.
   useEffect(() => {
     let last = window.scrollY;
     let ticking = false;
+    let raf = 0;
+    const header = headerRef.current;
     const update = () => {
       ticking = false;
       const y = window.scrollY;
       setSolid(y > 40);
-      if (!openRef.current && !prefersReducedMotion()) {
+      if (focusInRef.current) {
+        setHidden(false);
+      } else if (!openRef.current && !prefersReducedMotion()) {
         const dy = y - last;
         if (y < 120) setHidden(false);
         else if (dy > 6) setHidden(true);
@@ -42,12 +48,26 @@ export default function Header() {
     const onScroll = () => {
       if (!ticking) {
         ticking = true;
-        requestAnimationFrame(update);
+        raf = requestAnimationFrame(update);
       }
+    };
+    const onFocusIn = () => {
+      focusInRef.current = true;
+      setHidden(false);
+    };
+    const onFocusOut = (e: FocusEvent) => {
+      if (!header?.contains(e.relatedTarget as Node | null)) focusInRef.current = false;
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    header?.addEventListener("focusin", onFocusIn);
+    header?.addEventListener("focusout", onFocusOut);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      header?.removeEventListener("focusin", onFocusIn);
+      header?.removeEventListener("focusout", onFocusOut);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   const close = useCallback(() => setOpen(false), []);
@@ -66,27 +86,40 @@ export default function Header() {
     html.style.overflow = "hidden";
 
     const panel = panelRef.current;
-    if (panel && !prefersReducedMotion()) {
-      gsap.fromTo(
-        panel.querySelectorAll("[data-menu-item]"),
-        { yPercent: 60, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.07, delay: 0.12, clearProps: "transform,opacity" },
-      );
-    }
-    panel?.querySelector<HTMLElement>("a")?.focus();
+    const ctx = gsap.context(() => {
+      if (panel && !prefersReducedMotion()) {
+        gsap.fromTo(
+          panel.querySelectorAll("[data-menu-item]"),
+          { yPercent: 60, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.9, ease: "expo.out", stagger: 0.07, delay: 0.12, clearProps: "transform,opacity" },
+        );
+      }
+    }, panel ?? undefined);
+
+    // Modal: fundo inerte (main, rodapé e controles do header).
+    const background = [document.getElementById("conteudo"), document.querySelector("footer"), headerRef.current].filter(
+      (el): el is HTMLElement => !!el,
+    );
+    background.forEach((el) => el.setAttribute("inert", ""));
+
+    panel?.querySelector<HTMLElement>("[data-menu-close]")?.focus();
+
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onMq);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         setOpen(false);
-        toggleRef.current?.focus();
         return;
       }
       if (e.key !== "Tab") return;
-      const nodes = [
-        ...(headerRef.current?.querySelectorAll<HTMLElement>("a[href], button") ?? []),
-        ...(panelRef.current?.querySelectorAll<HTMLElement>("a[href]") ?? []),
-      ].filter((el) => el.offsetParent !== null);
+      const nodes = Array.from(panelRef.current?.querySelectorAll<HTMLElement>("a[href], button") ?? []).filter(
+        (el) => el.offsetParent !== null,
+      );
       if (!nodes.length) return;
       const first = nodes[0];
       const lastEl = nodes[nodes.length - 1];
@@ -105,8 +138,12 @@ export default function Header() {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onMq);
+      ctx.revert();
+      background.forEach((el) => el.removeAttribute("inert"));
       html.style.overflow = prev;
       lenis?.start();
+      toggleRef.current?.focus({ preventScroll: true });
     };
   }, [open, lenis]);
 
@@ -172,10 +209,11 @@ export default function Header() {
           <button
             ref={toggleRef}
             type="button"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="menu-mobile"
-            aria-label={open ? "Fechar menu" : "Abrir menu"}
+            aria-haspopup="dialog"
+            aria-label="Abrir menu"
             className="relative flex h-11 w-11 items-center justify-center text-branco lg:hidden"
           >
             <span aria-hidden="true" className="relative block h-3 w-7">
@@ -202,10 +240,27 @@ export default function Header() {
         aria-label="Menu"
         inert={!open}
         data-lenis-prevent
-        className={`fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-grafite px-5 pb-8 pt-28 transition-[opacity,visibility] duration-500 sm:px-8 lg:hidden ${
+        className={`fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-grafite px-5 pb-8 pt-28 transition-[opacity,visibility] duration-500 sm:px-8 lg:hidden ${
           open ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
+        <div className="absolute inset-x-0 top-0 mx-auto flex h-[4.5rem] w-full max-w-[1440px] items-center justify-between px-5 sm:px-8">
+          <Link href="/" aria-label="LV Engenharia, página inicial" onClick={close} className="flex min-h-11 items-center text-branco">
+            <Logo className="h-9 w-auto" />
+          </Link>
+          <button
+            type="button"
+            data-menu-close
+            onClick={close}
+            aria-label="Fechar menu"
+            className="relative flex h-11 w-11 items-center justify-center text-branco"
+          >
+            <span aria-hidden="true" className="relative block h-3 w-7">
+              <span className="absolute left-0 top-1/2 h-px w-full rotate-45 bg-current" />
+              <span className="absolute left-0 top-1/2 h-px w-full -rotate-45 bg-current" />
+            </span>
+          </button>
+        </div>
         <nav aria-label="Menu principal" className="flex flex-col">
           {links.map((n, i) => (
             <div key={n.href} className="overflow-hidden border-b border-aco/60">

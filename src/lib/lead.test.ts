@@ -51,6 +51,23 @@ describe("mensagem do WhatsApp", () => {
     expect(msg).toContain("x".repeat(500));
     expect(msg).not.toContain("x".repeat(501));
   });
+  it("truncamento mantém emoji na fronteira intacto", () => {
+    const msg = buildWhatsAppMessage({ ...base, observacoes: "x".repeat(499) + "😀😀" });
+    expect(msg).toContain("x".repeat(499) + "😀\n");
+    expect(msg).not.toContain("😀😀");
+    expect(() => encodeURIComponent(msg)).not.toThrow();
+  });
+  it("surrogate solitário não quebra encodeURIComponent", () => {
+    const msg = buildWhatsAppMessage({ ...base, observacoes: "a\uD83Db", nome: "Jo\uDE00ão" });
+    expect(() => encodeURIComponent(msg)).not.toThrow();
+    expect(() => leadToWhatsAppUrl({ ...base, cidade: "\uD800" })).not.toThrow();
+    expect(msg).toContain("�");
+  });
+  it("limita cidade (120) e nome (80)", () => {
+    const msg = buildWhatsAppMessage({ ...base, cidade: "c".repeat(200), nome: "n".repeat(200) });
+    expect(msg).toContain("Local: " + "c".repeat(120) + "\n");
+    expect(msg).toContain("Nome: " + "n".repeat(80) + "\n");
+  });
   it("omite observações vazias", () => {
     expect(buildWhatsAppMessage(base)).not.toContain("Observações");
   });

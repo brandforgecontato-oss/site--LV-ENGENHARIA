@@ -5,7 +5,8 @@ type Json = Record<string, unknown>;
 
 /** Serializa JSON-LD escapando `<` para que o conteúdo nunca feche a tag <script>. */
 export function serializeJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\u003c");
+  // texto literal \u003c (barra + u003c): JSON.parse devolve "<", e o HTML nunca vê "</script>".
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
 export default function JsonLd({ data }: { data: Json | Json[] }) {

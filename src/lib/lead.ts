@@ -19,6 +19,8 @@ export const OPCOES = {
 } as const;
 
 export const OBSERVACOES_MAX = 500;
+export const CIDADE_MAX = 120;
+export const NOME_MAX = 80;
 
 export type Lead = {
   /** Rótulo legível do tipo de obra (ex.: "Residência"). */
@@ -85,20 +87,34 @@ export function scoreLead(l: Lead): Prioridade {
   return p >= 7 ? "Alta" : p >= 4 ? "Média" : "Baixa";
 }
 
+/** Substitui surrogates solitários por U+FFFD (evita URIError em encodeURIComponent). */
+export function wellFormed(s: string): string {
+  const w = (s as string & { toWellFormed?: () => string }).toWellFormed;
+  if (typeof w === "function") return w.call(s);
+  return s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "�");
+}
+
+/** Normaliza, apara e corta por code points (nunca divide um par substituto). */
+export function clampText(s: string | undefined, max: number): string {
+  return Array.from(wellFormed((s ?? "").trim())).slice(0, max).join("").trim();
+}
+
 export function buildWhatsAppMessage(l: Lead): string {
-  const obs = (l.observacoes ?? "").trim().slice(0, OBSERVACOES_MAX);
+  const obs = clampText(l.observacoes, OBSERVACOES_MAX);
+  const cidade = clampText(l.cidade, CIDADE_MAX);
+  const nome = clampText(l.nome, NOME_MAX);
   const linhas = [
     "Olá, LV Engenharia! Gostaria de solicitar um orçamento.",
     "",
-    `Tipo de obra: ${l.tipo}`,
-    `Local: ${l.cidade}`,
-    `Metragem: ${l.metragem}`,
-    `Previsão de início: ${l.inicio}`,
-    `Projeto arquitetônico: ${l.projeto}`,
-    `Terreno/imóvel: ${l.terreno}`,
-    `Investimento previsto: ${l.investimento}`,
-    `Nome: ${l.nome}`,
-    `WhatsApp: ${l.whatsapp}`,
+    `Tipo de obra: ${wellFormed(l.tipo)}`,
+    `Local: ${cidade}`,
+    `Metragem: ${wellFormed(l.metragem)}`,
+    `Previsão de início: ${wellFormed(l.inicio)}`,
+    `Projeto arquitetônico: ${wellFormed(l.projeto)}`,
+    `Terreno/imóvel: ${wellFormed(l.terreno)}`,
+    `Investimento previsto: ${wellFormed(l.investimento)}`,
+    `Nome: ${nome}`,
+    `WhatsApp: ${wellFormed(l.whatsapp)}`,
   ];
   if (obs) linhas.push(`Observações: ${obs}`);
   linhas.push("", `Prioridade: ${scoreLead(l)}`);

@@ -5,7 +5,7 @@ import { site, whatsappLink } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Política de privacidade",
   description:
-    "Como a LV Engenharia trata os dados informados no formulário de orçamento: usados apenas para montar a mensagem de WhatsApp, sem armazenamento no site.",
+    "Como a LV Engenharia trata os dados informados no formulário de orçamento: inseridos numa mensagem de WhatsApp quando você clica no botão final, sem armazenamento no site.",
   alternates: { canonical: "/politica-de-privacidade/" },
 };
 
@@ -26,9 +26,31 @@ export default function Privacidade() {
     {
       t: "Como esses dados são usados",
       c: (
+        <>
+          <p>
+            Enquanto você preenche, as respostas ficam apenas na memória do seu aparelho. O site não as envia a servidor próprio, não usa banco de dados e não as
+            guarda em cookies ou no armazenamento do navegador.
+          </p>
+          <p>
+            Quando você clica no botão final (&ldquo;Abrir mensagem no WhatsApp&rdquo;), as respostas (tipo de obra, local, metragem, prazo, projeto, terreno,
+            investimento, nome, WhatsApp e observações) são inseridas num link do WhatsApp (wa.me) e saem do seu aparelho para o WhatsApp/Meta nesse momento.
+            Esse link pode ficar registrado no histórico do navegador. A mensagem só chega à LV Engenharia quando você toca em &ldquo;Enviar&rdquo; dentro do
+            WhatsApp.
+          </p>
+          <p>
+            Finalidade: responder ao seu pedido de orçamento. Base legal: seu consentimento e os procedimentos preliminares de um possível contrato (LGPD, art.
+            7º, I e V).
+          </p>
+        </>
+      ),
+    },
+    {
+      t: "A linha “Prioridade” da mensagem",
+      c: (
         <p>
-          Tudo o que você digita é usado somente no seu aparelho, para montar a mensagem que será enviada pelo WhatsApp. O site não envia essas informações
-          a nenhum servidor da LV Engenharia nem de terceiros, e não as armazena em banco de dados, cookies ou armazenamento do navegador.
+          A mensagem traz uma classificação interna automática (Alta, Média ou Baixa), calculada a partir de prazo, investimento, projeto e terreno. Ela serve
+          somente para organizar a ordem de resposta da LV Engenharia, não é compartilhada com terceiros nem usada em decisões automatizadas com efeito
+          jurídico. Você a vê na mensagem antes de enviar.
         </p>
       ),
     },
@@ -36,8 +58,9 @@ export default function Privacidade() {
       t: "Depois do envio pelo WhatsApp",
       c: (
         <p>
-          Ao enviar a mensagem, a LV Engenharia a recebe pelo WhatsApp e a utiliza apenas para responder ao seu pedido de orçamento. A partir desse ponto,
-          o tratamento feito pelo próprio WhatsApp segue a política de privacidade dessa plataforma.
+          Ao receber a mensagem, a LV Engenharia a utiliza apenas para responder ao seu pedido. Mantemos as conversas de WhatsApp somente pelo tempo necessário
+          à relação comercial, e você pode pedir a exclusão pelo mesmo WhatsApp. O tratamento feito pelo próprio WhatsApp segue a política de privacidade dessa
+          plataforma.
         </p>
       ),
     },
@@ -55,7 +78,7 @@ export default function Privacidade() {
       c: (
         <p>
           Conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você pode pedir confirmação, acesso, correção ou eliminação dos dados que enviou
-          por WhatsApp, entre outros direitos. Basta nos contatar pelos canais abaixo.
+          por WhatsApp, entre outros direitos do art. 18. Basta nos contatar pelos canais abaixo.
         </p>
       ),
     },

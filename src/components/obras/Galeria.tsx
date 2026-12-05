@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Midia } from "@/content/types";
 import { useLenis } from "@/components/providers/SmoothScroll";
@@ -20,14 +20,11 @@ export default function Galeria({ itens, titulo }: { itens: Midia[]; titulo: str
 
   useEffect(() => setMontado(true), []);
 
-  const abrir = (i: number) => {
-    gatilho.current = document.activeElement as HTMLElement;
+  const abrir = (i: number, e: MouseEvent<HTMLButtonElement>) => {
+    gatilho.current = e.currentTarget;
     setAberto(i);
   };
-  const fecharTudo = useCallback(() => {
-    setAberto(null);
-    gatilho.current?.focus();
-  }, []);
+  const fecharTudo = useCallback(() => setAberto(null), []);
   const ir = useCallback((d: number) => setAberto((i) => (i === null ? i : (i + d + total) % total)), [total]);
 
   // Trava o scroll e foca o diálogo.
@@ -36,10 +33,20 @@ export default function Galeria({ itens, titulo }: { itens: Midia[]; titulo: str
     lenis?.stop();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // tudo fora do diálogo (portado no body) fica inerte enquanto ele está aberto
+    const inerted: HTMLElement[] = [];
+    for (const el of Array.from(document.body.children)) {
+      if (!(el instanceof HTMLElement) || el === dialog.current || el.inert) continue;
+      if (el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+      el.inert = true;
+      inerted.push(el);
+    }
     fechar.current?.focus();
     return () => {
+      for (const el of inerted) el.inert = false;
       document.body.style.overflow = prev;
       lenis?.start();
+      gatilho.current?.focus();
     };
   }, [aberto === null, lenis]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -73,7 +80,7 @@ export default function Galeria({ itens, titulo }: { itens: Midia[]; titulo: str
           <Curtain key={m.src} className="mb-3 break-inside-avoid sm:mb-4">
             <button
               type="button"
-              onClick={() => abrir(i)}
+              onClick={(e) => abrir(i, e)}
               aria-label={`Ampliar imagem ${i + 1} de ${total}: ${m.alt}`}
               data-cursor="obra"
               className="group block w-full overflow-hidden bg-grafite-2"

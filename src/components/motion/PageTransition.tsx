@@ -1,23 +1,30 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { gsap } from "gsap";
 
-let firstMount = true;
+// Última rota vista. template.tsx remonta a cada navegação, então o registro precisa
+// sobreviver à remontagem; a comparação é idempotente (o Strict Mode pode rodar o efeito 2x).
+let lastPath: string | null = null;
 
 /**
  * Cortina grafite com o traço do logo, em cada navegação (template.tsx remonta a cada rota).
- * Começa invisível: sem JS ou no primeiro carregamento nada cobre o conteúdo. Dura ~650ms.
+ * Começa invisível: sem JS ou no primeiro carregamento nada cobre o conteúdo. Dura ~570ms.
  */
 export default function PageTransition({ children }: { children: ReactNode }) {
   const curtain = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const decision = useRef<boolean | null>(null);
 
   useLayoutEffect(() => {
     const el = curtain.current;
-    if (firstMount) {
-      firstMount = false;
-      return;
+    // decide uma vez por montagem (o ref sobrevive à reexecução do Strict Mode)
+    if (decision.current === null) {
+      decision.current = lastPath !== null && lastPath !== pathname;
+      lastPath = pathname;
     }
+    if (!decision.current) return;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const paths = el.querySelectorAll("path");
     const ctx = gsap.context(() => {
@@ -30,7 +37,7 @@ export default function PageTransition({ children }: { children: ReactNode }) {
         .set(el, { autoAlpha: 0 });
     }, el);
     return () => ctx.revert();
-  }, []);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

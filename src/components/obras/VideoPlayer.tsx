@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Video } from "@/content/types";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 type Props = {
   video: Video;
@@ -12,13 +13,19 @@ type Props = {
   eager?: boolean;
 };
 
-/** Vídeo mudo em loop. Com movimento reduzido, mostra só o poster. */
+/** Vídeo mudo em loop, com botão de pausa. Com movimento reduzido, mostra só o poster. */
 export default function VideoPlayer({ video, className = "", mode = "hero", alt, eager = false }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
+  const reduced = useReducedMotion();
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
-    if (!v || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!v) return;
+    if (reduced || paused) {
+      v.pause();
+      return;
+    }
     if (mode === "hero") {
       v.play().catch(() => {});
       return;
@@ -32,21 +39,38 @@ export default function VideoPlayer({ video, className = "", mode = "hero", alt,
     );
     io.observe(v);
     return () => io.disconnect();
-  }, [mode]);
+  }, [mode, reduced, paused]);
 
-  return (
-    <video
-      ref={ref}
-      src={video.src}
-      poster={video.poster}
-      width={video.w}
-      height={video.h}
-      muted
-      loop
-      playsInline
-      preload={eager ? "metadata" : "none"}
-      aria-label={alt}
-      className={className}
-    />
+  const content = (
+    <>
+      <video
+        ref={ref}
+        src={video.src}
+        poster={video.poster}
+        width={video.w}
+        height={video.h}
+        muted
+        loop
+        playsInline
+        preload={eager ? "metadata" : "none"}
+        aria-label={alt}
+        className={className}
+      />
+      {!reduced && (
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          aria-pressed={paused}
+          aria-label={paused ? "Reproduzir vídeo" : "Pausar vídeo"}
+          className="rotulo absolute bottom-3 right-3 z-10 inline-flex min-h-11 min-w-11 items-center justify-center bg-grafite/70 px-3 text-branco transition-colors hover:text-latao focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-latao"
+        >
+          <span aria-hidden="true">{paused ? "Play" : "Pausa"}</span>
+        </button>
+      )}
+    </>
   );
+
+  // "hero": o vídeo é um bloco no fluxo; o wrapper dá a referência de posição ao botão.
+  // "view": o vídeo é absoluto dentro de uma seção relativa; o botão usa essa seção.
+  return mode === "hero" ? <div className="relative">{content}</div> : content;
 }

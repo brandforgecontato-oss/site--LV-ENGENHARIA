@@ -24,21 +24,37 @@ export default function ObrasIndex() {
 
   const lista = filtro === "Todas" ? obras : obras.filter((o) => o.categoria === filtro);
 
+  const ctx = useRef<gsap.Context | null>(null);
+
+  // Contexto único: tudo o que o filtro anima é revertido ao desmontar.
   useLayoutEffect(() => {
-    if (!state.current || !gridRef.current) return;
+    ctx.current = gsap.context(() => {}, gridRef);
+    return () => {
+      ctx.current?.revert();
+      ctx.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!state.current || !gridRef.current || !ctx.current) return;
     const s = state.current;
     state.current = null;
-    Flip.from(s, {
-      duration: 0.8,
-      ease: "power3.inOut",
-      absolute: false,
-      onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.15 }),
+    ctx.current.add(() => {
+      Flip.from(s, {
+        duration: 0.8,
+        ease: "power3.inOut",
+        absolute: false,
+        onEnter: (els) => gsap.fromTo(els, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.15 }),
+      });
     });
   }, [filtro]);
 
   const escolher = (f: Filtro) => {
     if (f === filtro) return;
     if (gridRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // encerra animações em andamento antes de capturar o novo estado
+      Flip.killFlipsOf(gridRef.current.querySelectorAll("[data-flip-id]"));
+      gsap.killTweensOf(gridRef.current.querySelectorAll("[data-flip-id]"));
       state.current = Flip.getState(gridRef.current.querySelectorAll("[data-flip-id]"));
     }
     setFiltro(f);

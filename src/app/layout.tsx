@@ -30,7 +30,12 @@ export const metadata: Metadata = {
   },
   description: site.descricao,
   applicationName: site.nome,
-  openGraph: { type: "website", locale: "pt_BR", siteName: site.nome },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: site.nome,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "LV Engenharia: construção e gestão de obras em Goiânia" }],
+  },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },
 };

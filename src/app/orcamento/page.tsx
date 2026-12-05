@@ -10,7 +10,11 @@ export const metadata: Metadata = {
   description:
     "Responda cinco perguntas rápidas sobre a sua obra em Goiânia e envie o pedido de orçamento já organizado para o WhatsApp da LV Engenharia.",
   alternates: { canonical: "/orcamento/" },
-  openGraph: { url: "/orcamento/", title: "Solicite seu orçamento | LV Engenharia" },
+  openGraph: {
+    url: "/orcamento/",
+    title: "Solicite seu orçamento | LV Engenharia",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
+  },
 };
 
 const garantias = [

@@ -2,7 +2,7 @@ import Link from "next/link";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
-import JsonLd, { faqLd, organizationLd, servicesLd } from "@/components/seo/JsonLd";
+import JsonLd, { organizationLd, servicesLd } from "@/components/seo/JsonLd";
 import { navegacao, site, whatsappLink } from "@/lib/site";
 
 const cell = "bg-grafite p-5 sm:p-6";
@@ -130,7 +130,7 @@ export default function Footer() {
           </p>
         </div>
       </Container>
-      <JsonLd data={[organizationLd(), servicesLd(), faqLd()]} />
+      <JsonLd data={[organizationLd(), servicesLd()]} />
     </footer>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { gsap } from "gsap";
 import { site } from "@/lib/site";
-import { OBSERVACOES_MAX, OPCOES, leadToWhatsAppUrl, normalizePhoneBR, type Lead } from "@/lib/lead";
+import { CIDADE_MAX, NOME_MAX, OBSERVACOES_MAX, OPCOES, leadToWhatsAppUrl, normalizePhoneBR, type Lead } from "@/lib/lead";
 import { OptionGroup, ProgressCota, TextField } from "./Fields";
 
 const TOTAL = 5;
@@ -88,6 +88,7 @@ export default function QuoteForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [focusTick, setFocusTick] = useState(0);
   const [sent, setSent] = useState<{ url: string; lead: Lead } | null>(null);
+  const [submitError, setSubmitError] = useState("");
 
   const panelRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -170,7 +171,14 @@ export default function QuoteForm() {
       whatsapp: maskPhone(digits),
       observacoes: data.observacoes.trim() || undefined,
     };
-    const url = leadToWhatsAppUrl(lead);
+    let url: string;
+    try {
+      url = leadToWhatsAppUrl(lead);
+    } catch {
+      setSubmitError("Não foi possível montar a mensagem. Revise os textos digitados (remova caracteres incomuns) e tente de novo.");
+      return;
+    }
+    setSubmitError("");
     movedRef.current = true;
     setSent({ url, lead });
     // Navegação direta (não depende de pop-up; funciona no navegador do Instagram).
@@ -214,6 +222,7 @@ export default function QuoteForm() {
             <TextField
               id="cidade"
               label="Cidade e bairro"
+              maxLength={CIDADE_MAX}
               value={data.cidade}
               onChange={(e) => set("cidade", e.target.value)}
               error={errors.cidade}
@@ -291,6 +300,7 @@ export default function QuoteForm() {
             <TextField
               id="nome"
               label="Nome"
+              maxLength={NOME_MAX}
               value={data.nome}
               onChange={(e) => set("nome", e.target.value)}
               error={errors.nome}
@@ -318,8 +328,9 @@ export default function QuoteForm() {
               hint={`${data.observacoes.length} / ${OBSERVACOES_MAX} caracteres`}
             />
             <div>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] text-concreto">
+              <label htmlFor="aceite" className="flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] text-concreto">
                 <input
+                  id="aceite"
                   type="checkbox"
                   checked={data.aceite}
                   onChange={(e) => set("aceite", e.target.checked)}
@@ -331,14 +342,18 @@ export default function QuoteForm() {
                   aria-hidden="true"
                   className="relative mt-0.5 h-5 w-5 shrink-0 border border-concreto/70 transition-colors peer-checked:border-latao peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-latao after:absolute after:inset-[4px] after:scale-0 after:bg-latao after:transition-transform peer-checked:after:scale-100"
                 />
-                <span>
-                  Li e concordo com a{" "}
-                  <Link href="/politica-de-privacidade/" target="_blank" className="text-branco underline underline-offset-4 hover:text-latao">
-                    política de privacidade
-                  </Link>
-                  . Meus dados serão usados apenas para montar a mensagem de WhatsApp.
-                </span>
+                <span>Li e concordo com a política de privacidade. Meus dados serão usados apenas para montar a mensagem de WhatsApp.</span>
               </label>
+              <p className="mt-1 pl-8 text-[0.95rem] text-concreto">
+                <Link
+                  href="/politica-de-privacidade/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-branco underline underline-offset-4 hover:text-latao"
+                >
+                  Ler a política de privacidade <span className="text-concreto">(abre em nova aba)</span>
+                </Link>
+              </p>
               {errors.aceite && (
                 <p id="aceite-err" role="alert" className="mt-2 flex items-start gap-2 text-sm text-branco">
                   <span aria-hidden="true" className="rotulo mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center border border-latao text-latao">
@@ -352,7 +367,18 @@ export default function QuoteForm() {
         )}
       </div>
 
-      <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {step === TOTAL - 1 && (
+        <p className="mt-8 text-sm text-concreto">
+          Ao continuar, suas respostas são inseridas numa mensagem do WhatsApp. Nada é guardado neste site.
+        </p>
+      )}
+      {submitError && (
+        <p role="alert" className="mt-4 text-sm text-branco">
+          {submitError}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         {step > 0 ? (
           <button
             type="button"
@@ -368,7 +394,7 @@ export default function QuoteForm() {
           type="submit"
           className="inline-flex min-h-12 items-center justify-center gap-3 bg-branco px-7 text-[0.95rem] font-medium text-grafite transition-colors duration-500 hover:bg-latao"
         >
-          {step < TOTAL - 1 ? "Continuar" : "Enviar pelo WhatsApp"}
+          {step < TOTAL - 1 ? "Continuar" : "Abrir mensagem no WhatsApp"}
           <span aria-hidden="true">→</span>
         </button>
       </div>

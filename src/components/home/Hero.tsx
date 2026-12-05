@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/lib/useReducedMotion";
+import SceneErrorBoundary from "@/components/three/SceneErrorBoundary";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Reveal, { Line } from "@/components/ui/Reveal";
@@ -18,7 +20,10 @@ function canRun3D(): boolean {
   if (typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4) return false;
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = c.getContext("webgl2");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
   } catch {
     return false;
   }
@@ -30,6 +35,17 @@ export default function Hero() {
   const [active, setActive] = useState(true);
   const progress = useRef(0);
   const section = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+
+  const fallbackStatic = useCallback(() => {
+    setReady(false);
+    setMode("static");
+  }, []);
+
+  // movimento reduzido ativado durante a sessão: volta ao hero estático
+  useEffect(() => {
+    if (reduced) fallbackStatic();
+  }, [reduced, fallbackStatic]);
 
   useEffect(() => {
     // Adia a decisão para depois do primeiro paint: o hero estático (com H1 e CTAs) já está na tela.
@@ -77,7 +93,9 @@ export default function Hero() {
 
         {is3d && (
           <div className="absolute inset-0" aria-hidden="true">
-            <BuildingScene progress={progress} active={active} onReady={() => setReady(true)} />
+            <SceneErrorBoundary onError={fallbackStatic}>
+              <BuildingScene progress={progress} active={active} onReady={() => setReady(true)} onLost={fallbackStatic} />
+            </SceneErrorBoundary>
           </div>
         )}
 
@@ -86,7 +104,7 @@ export default function Hero() {
 
         <Container className="pointer-events-none relative flex h-full flex-col justify-end pb-10 pt-28 md:justify-center md:pb-0">
           <div className="max-w-[46rem]">
-            <Reveal as="h1" mode="mask" className="text-[length:var(--text-h1)] font-light">
+            <Reveal as="h1" mode="mask" className="text-[clamp(2.4rem,1.1rem+3.4vw,4.25rem)] font-light">
               <Line>Construção e gestão{" "}</Line>
               <Line>de obras de alto padrão{" "}</Line>
               <Line>em Goiânia</Line>

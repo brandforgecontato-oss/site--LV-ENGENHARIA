@@ -3,20 +3,23 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { Obra } from "@/content/types";
-
-function reduced() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+import { useReducedMotion } from "@/lib/useReducedMotion";
 
 export default function ObraCard({ obra, className = "", priority = false }: { obra: Obra; className?: string; priority?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+
+  // Movimento reduzido ativado durante a sessão: pausa o que estiver tocando.
+  useEffect(() => {
+    if (reduced) videoRef.current?.pause();
+  }, [reduced]);
 
   // Toque: reproduz quando >= 60% visível.
   useEffect(() => {
     const v = videoRef.current;
     const box = boxRef.current;
-    if (!v || !box || reduced() || !window.matchMedia("(pointer: coarse)").matches) return;
+    if (!v || !box || reduced || !window.matchMedia("(pointer: coarse)").matches) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.intersectionRatio >= 0.6) v.play().catch(() => {});
@@ -26,10 +29,10 @@ export default function ObraCard({ obra, className = "", priority = false }: { o
     );
     io.observe(box);
     return () => io.disconnect();
-  }, []);
+  }, [reduced]);
 
   const play = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || reduced()) return;
+    if (e.pointerType !== "mouse" || reduced) return;
     videoRef.current?.play().catch(() => {});
   };
   const stop = (e: React.PointerEvent) => {

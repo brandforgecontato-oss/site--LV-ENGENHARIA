@@ -20,10 +20,20 @@ export function prefersReducedMotion(): boolean {
 
 export default function SmoothScroll({ children }: { children: ReactNode }) {
   const [lenis, setLenis] = useState<Lenis | null>(null);
+  const [reduced, setReduced] = useState(true);
 
   useEffect(() => {
     document.documentElement.classList.add("js");
-    if (prefersReducedMotion()) return;
+    // acompanha a preferência ao vivo: ligar "reduzir movimento" no sistema desliga o Lenis na hora
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (reduced) return;
 
     const instance = new Lenis({ duration: 1.15, smoothWheel: true });
     instance.on("scroll", ScrollTrigger.update);
@@ -37,7 +47,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       instance.destroy();
       setLenis(null);
     };
-  }, []);
+  }, [reduced]);
 
   return <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>;
 }

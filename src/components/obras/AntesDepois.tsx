@@ -114,8 +114,16 @@ export default function AntesDepois({ pares }: { pares: Par[] }) {
             tabIndex={ativo === i ? 0 : -1}
             onClick={() => setAtivo(i)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowRight") setAtivo((ativo + 1) % pares.length);
-              if (e.key === "ArrowLeft") setAtivo((ativo - 1 + pares.length) % pares.length);
+              const n = pares.length;
+              let next: number;
+              if (e.key === "ArrowRight") next = (i + 1) % n;
+              else if (e.key === "ArrowLeft") next = (i - 1 + n) % n;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = n - 1;
+              else return;
+              e.preventDefault();
+              setAtivo(next);
+              (e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]')[next])?.focus();
             }}
             className={`min-h-11 border px-5 text-[0.9rem] transition-colors duration-300 ${
               ativo === i ? "border-latao bg-latao text-grafite" : "border-aco text-gelo hover:border-latao hover:text-latao"

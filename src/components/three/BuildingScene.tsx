@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
 
 /** 1 unidade = 1 metro. */
@@ -21,13 +20,52 @@ function fmt(m: number) {
   return `+ ${m.toFixed(2).replace(".", ",")}`;
 }
 
-function Structure({ progress, pointer }: { progress: MutableRefObject<number>; pointer: MutableRefObject<{ x: number; y: number }> }) {
+/** Projeto do prédio inteiro em linhas finas: o planejamento antes da execução. */
+function Blueprint() {
+  const geo = useMemo(() => {
+    const pts: number[] = [];
+    const seg = (a: number[], b: number[]) => pts.push(...a, ...b);
+    const half = PLAN / 2;
+    for (let i = 1; i <= FLOORS; i++) {
+      const y = SLAB_T + i * FLOOR_H;
+      const c = [[-half, -half], [half, -half], [half, half], [-half, half]];
+      for (let k = 0; k < 4; k++) {
+        const [x1, z1] = c[k];
+        const [x2, z2] = c[(k + 1) % 4];
+        seg([x1, y, z1], [x2, y, z2]);
+        seg([x1, y - SLAB_T, z1], [x2, y - SLAB_T, z2]);
+      }
+    }
+    for (const x of COLS) for (const z of COLS) seg([x, SLAB_T, z], [x, SLAB_T + FLOORS * FLOOR_H, z]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, []);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <lineSegments geometry={geo}>
+      <lineBasicMaterial color="#5b6670" transparent opacity={0.45} />
+    </lineSegments>
+  );
+}
+
+const cotaX = -(PLAN / 2 + 1.6);
+const cotaZ = PLAN / 2 + 1.6;
+
+function Structure({
+  progress,
+  pointer,
+  labelEl,
+}: {
+  progress: MutableRefObject<number>;
+  pointer: MutableRefObject<{ x: number; y: number }>;
+  labelEl: MutableRefObject<HTMLDivElement | null>;
+}) {
   const pillars = useRef<THREE.InstancedMesh>(null);
   const slabs = useRef<THREE.InstancedMesh>(null);
   const ticks = useRef<THREE.InstancedMesh>(null);
   const line = useRef<THREE.Mesh>(null);
-  const labelAnchor = useRef<THREE.Group>(null);
-  const labelEl = useRef<HTMLDivElement>(null);
+  const labelPos = useMemo(() => new THREE.Vector3(), []);
   const smooth = useRef(0);
   const lastLabel = useRef("");
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -46,7 +84,8 @@ function Structure({ progress, pointer }: { progress: MutableRefObject<number>; 
 
   useFrame((state, dt) => {
     smooth.current += (progress.current - smooth.current) * Math.min(1, dt * 4);
-    const f = smooth.current * FLOORS;
+    // o primeiro pavimento já começa erguido; a rolagem constrói os demais
+    const f = 1 + smooth.current * (FLOORS - 1);
     let built = 0; // altura de pilares erguida, em metros
 
     for (let i = 0; i < FLOORS; i++) {
@@ -99,8 +138,12 @@ function Structure({ progress, pointer }: { progress: MutableRefObject<number>; 
       ticks.current?.setMatrixAt(i, dummy.matrix);
     }
     if (ticks.current) ticks.current.instanceMatrix.needsUpdate = true;
-    if (labelAnchor.current) labelAnchor.current.position.y = SLAB_T + h;
     if (labelEl.current) {
+      // rótulo HTML fora do Canvas, posicionado pela projeção do topo da cota
+      labelPos.set(cotaX - 0.4, SLAB_T + h, cotaZ).project(state.camera);
+      const sx = ((labelPos.x + 1) / 2) * state.size.width;
+      const sy = ((1 - labelPos.y) / 2) * state.size.height;
+      labelEl.current.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-100%, -50%)`;
       const txt = fmt(Math.floor(h / FLOOR_H + 0.02) * FLOOR_H);
       if (txt !== lastLabel.current) {
         labelEl.current.textContent = txt;
@@ -111,18 +154,15 @@ function Structure({ progress, pointer }: { progress: MutableRefObject<number>; 
     // câmera: órbita lenta + reação sutil ao ponteiro
     const t = state.clock.elapsedTime;
     const aspect = state.size.width / state.size.height;
-    const radius = aspect > 1 ? 34 : 46;
+    const radius = (aspect > 1 ? 34 : 46) + h * 0.6;
     const ang = 0.78 + smooth.current * 0.7 + Math.sin(t * 0.12) * 0.18 + pointer.current.x * 0.14;
-    const cy = 9 + h * 0.42 + pointer.current.y * 1.2;
+    const cy = 8 + h * 0.5 + pointer.current.y * 1.2;
     state.camera.position.set(Math.sin(ang) * radius, cy, Math.cos(ang) * radius);
-    state.camera.lookAt(0, h * 0.48 + 1.5, 0);
+    state.camera.lookAt(0, h * 0.5 + 1, 0);
 
     // continua desenhando enquanto a posição suavizada não alcança o alvo ou a câmera está em órbita
     invalidate();
   });
-
-  const cotaX = -(PLAN / 2 + 1.6);
-  const cotaZ = PLAN / 2 + 1.6;
 
   return (
     <>
@@ -132,6 +172,7 @@ function Structure({ progress, pointer }: { progress: MutableRefObject<number>; 
       <directionalLight position={[-18, 10, -14]} intensity={0.7} color="#B8C4CE" />
 
       <gridHelper args={[70, 35, "#3A4249", "#242b31"]} position={[0, -0.01, 0]} />
+      <Blueprint />
 
       <instancedMesh ref={pillars} args={[undefined, undefined, FLOORS * 9]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
@@ -151,24 +192,6 @@ function Structure({ progress, pointer }: { progress: MutableRefObject<number>; 
           <boxGeometry args={[1.1, 0.06, 0.06]} />
           <meshBasicMaterial color={BRASS} />
         </instancedMesh>
-        <group ref={labelAnchor}>
-          <Html position={[-0.4, 0, 0]} style={{ pointerEvents: "none", transform: "translate(-100%, -50%)" }} zIndexRange={[5, 0]}>
-            <div
-              ref={labelEl}
-              style={{
-                fontFamily: "var(--font-plex-mono), monospace",
-                fontSize: 13,
-                letterSpacing: "0.04em",
-                color: BRASS,
-                whiteSpace: "nowrap",
-                background: "rgba(21,24,27,0.6)",
-                padding: "2px 6px",
-              }}
-            >
-              + 0,00
-            </div>
-          </Html>
-        </group>
       </group>
     </>
   );
@@ -178,12 +201,15 @@ export default function BuildingScene({
   progress,
   active,
   onReady,
+  onLost,
 }: {
   progress: MutableRefObject<number>;
   active: boolean;
   onReady?: () => void;
+  onLost?: () => void;
 }) {
   const pointer = useRef({ x: 0, y: 0 });
+  const labelEl = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
@@ -196,16 +222,35 @@ export default function BuildingScene({
   }, []);
 
   return (
-    <Canvas
+    <div className="relative h-full w-full">
+      <Canvas
       frameloop={active ? "always" : "never"}
       dpr={[1, 1.5]}
       camera={{ fov: 32, near: 0.5, far: 200, position: [20, 12, 30] }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      onCreated={() => onReady?.()}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener(
+          "webglcontextlost",
+          (e) => {
+            e.preventDefault();
+            onLost?.();
+          },
+          { once: true },
+        );
+        onReady?.();
+      }}
       aria-hidden="true"
     >
       <fog attach="fog" args={["#15181B", 38, 90]} />
-      <Structure progress={progress} pointer={pointer} />
-    </Canvas>
+      <Structure progress={progress} pointer={pointer} labelEl={labelEl} />
+      </Canvas>
+      <div
+        ref={labelEl}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 whitespace-nowrap bg-grafite/60 px-1.5 py-0.5 font-mono text-[13px] tracking-[0.04em] text-latao will-change-transform"
+      >
+        + 3,00
+      </div>
+    </div>
   );
 }
