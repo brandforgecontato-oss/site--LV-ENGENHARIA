@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+/* ---------- Tokens LV Engenharia ---------- */
+@theme {
+  --color-grafite: #15181b;
+  --color-grafite-2: #1d2125; /* superfície elevada no escuro */
+  --color-aco: #3a4249;
+  --color-concreto: #a7a49e;
+  --color-gelo: #ecece8;
+  --color-branco: #f8f8f6;
+  --color-latao: #b8945a;
+
+  --font-sans: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+
+  /* escala 1.333 com display fluido */
+  --text-display: clamp(2.75rem, 1.2rem + 6.2vw, 7.5rem);
+  --text-h1: clamp(2.25rem, 1.3rem + 3.8vw, 5rem);
+  --text-h2: clamp(1.9rem, 1.3rem + 2.4vw, 3.55rem);
+  --text-h3: clamp(1.35rem, 1.1rem + 0.9vw, 1.78rem);
+  --text-lead: clamp(1.1rem, 1rem + 0.45vw, 1.33rem);
+
+  --ease-obra: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-grafite);
+    color: var(--color-branco);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-variation-settings: "wdth" 100;
+    min-height: 100dvh;
+  }
+  /* títulos usam a largura expandida da Archivo */
+  h1, h2, h3, .font-expandida {
+    font-variation-settings: "wdth" 118;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-latao); color: var(--color-grafite); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-latao);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Rótulo técnico (cotas, fichas, carimbo) */
+.rotulo {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--color-concreto);
+}
+
+/* Conteúdo sempre visível sem JS; JS adiciona .js para habilitar estados iniciais animados */
+html:not(.js) [data-reveal] { opacity: 1 !important; transform: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

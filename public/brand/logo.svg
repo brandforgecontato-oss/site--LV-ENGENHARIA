@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 116" fill="none" role="img" aria-label="LV Engenharia">
+  <defs><linearGradient id="b" x1="0" x2="1"><stop offset=".55" stop-color="#F8F8F6"/><stop offset="1" stop-color="#F8F8F6" stop-opacity="0"/></linearGradient></defs>
+  <g stroke="#F8F8F6" stroke-width="2.2" stroke-linecap="square">
+    <path d="M5 110V40L60 8l16 9"/>
+    <path d="M42 96V40L92 8l48 30"/>
+    <path d="M97 46l-1 50h17" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M118 70l10 30 12-38" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M5 110H388" stroke="url(#b)" stroke-width="2.2"/>
+  <text x="152" y="98" fill="#F8F8F6" font-family="Archivo, Arial, sans-serif" font-size="23" font-weight="600" letter-spacing="1.2">ENGENHARIA</text>
+</svg>
