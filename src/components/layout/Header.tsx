@@ -13,6 +13,8 @@ const links = navegacao.filter((n) => n.href !== "/orcamento/");
 export default function Header() {
   const pathname = usePathname() ?? "/";
   const lenis = useLenis();
+  const lenisRef = useRef(lenis);
+  lenisRef.current = lenis;
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
@@ -81,7 +83,7 @@ export default function Header() {
   useEffect(() => {
     if (!open) return;
     const html = document.documentElement;
-    lenis?.stop();
+    lenisRef.current?.stop();
     const prev = html.style.overflow;
     html.style.overflow = "hidden";
 
@@ -96,10 +98,17 @@ export default function Header() {
       }
     }, panel ?? undefined);
 
-    // Modal: fundo inerte (main, rodapé e controles do header).
-    const background = [document.getElementById("conteudo"), document.querySelector("footer"), headerRef.current].filter(
-      (el): el is HTMLElement => !!el,
-    );
+    // Modal: tudo fora do painel fica inerte (link de pular, header, main, rodapé, botão flutuante do WhatsApp...).
+    const background: HTMLElement[] = [];
+    for (let node: HTMLElement | null = panel; node && node !== document.body; node = node.parentElement) {
+      const parent = node.parentElement;
+      if (!parent) break;
+      for (const sib of Array.from(parent.children)) {
+        if (sib !== node && sib instanceof HTMLElement && !sib.hasAttribute("inert") && sib.tagName !== "SCRIPT") {
+          background.push(sib);
+        }
+      }
+    }
     background.forEach((el) => el.setAttribute("inert", ""));
 
     panel?.querySelector<HTMLElement>("[data-menu-close]")?.focus();
@@ -142,10 +151,18 @@ export default function Header() {
       ctx.revert();
       background.forEach((el) => el.removeAttribute("inert"));
       html.style.overflow = prev;
-      lenis?.start();
-      toggleRef.current?.focus({ preventScroll: true });
+      lenisRef.current?.start();
+      // devolve o foco a um controle visível: o botão do menu no celular, o logo quando a tela virou desktop
+      const toggle = toggleRef.current;
+      const target = toggle && toggle.offsetParent !== null ? toggle : headerRef.current?.querySelector<HTMLElement>("a[href]");
+      target?.focus({ preventScroll: true });
     };
-  }, [open, lenis]);
+  }, [open]);
+
+  // Lenis criado ou destruído com o menu aberto: mantém a rolagem parada sem reexecutar o efeito do menu.
+  useEffect(() => {
+    if (openRef.current) lenis?.stop();
+  }, [lenis]);
 
   // Âncoras da home: rolagem suave com Lenis quando já estamos na home.
   const onNav = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -157,7 +174,10 @@ export default function Header() {
     e.preventDefault();
     history.pushState(null, "", href);
     const go = () => {
-      if (lenis) lenis.scrollTo(target, { offset: -72 });
+      // lê a instância na hora: o Lenis pode ter sido recriado ou destruído durante o atraso
+      const l = lenisRef.current;
+      if (!target.isConnected) return;
+      if (l) l.scrollTo(target, { offset: -72 });
       else target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
     };
     // Se o menu estava aberto, o Lenis acabou de ser religado.

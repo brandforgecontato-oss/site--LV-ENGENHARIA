@@ -369,7 +369,7 @@ export default function QuoteForm() {
 
       {step === TOTAL - 1 && (
         <p className="mt-8 text-sm text-concreto">
-          Ao continuar, suas respostas são inseridas numa mensagem do WhatsApp. Nada é guardado neste site.
+          Ao continuar, suas respostas e uma linha de prioridade (Alta, Média ou Baixa) são inseridas num link do WhatsApp e saem do seu aparelho para o WhatsApp/Meta ao abrir o link. Este site não guarda nada. A mensagem só chega à LV Engenharia quando você tocar em Enviar.
         </p>
       )}
       {submitError && (
@@ -449,7 +449,7 @@ function Sucesso({
         ))}
       </dl>
       <p className="rotulo mt-6 max-w-xl leading-relaxed">
-        Nada do que você digitou fica guardado neste site. As informações existem apenas nesta tela e na mensagem de WhatsApp que você enviar. Contato direto: {site.whatsapp.comercialFormatado}.
+        Este site não guarda o que você digitou. As respostas e a linha de prioridade seguiram no link wa.me aberto, passando pelo WhatsApp/Meta (o link pode ficar no histórico do navegador), e só chegam à LV Engenharia se você enviar a mensagem. Contato direto: {site.whatsapp.comercialFormatado}.
       </p>
     </div>
   );

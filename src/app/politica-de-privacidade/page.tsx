@@ -48,9 +48,9 @@ export default function Privacidade() {
       t: "A linha “Prioridade” da mensagem",
       c: (
         <p>
-          A mensagem traz uma classificação interna automática (Alta, Média ou Baixa), calculada a partir de prazo, investimento, projeto e terreno. Ela serve
-          somente para organizar a ordem de resposta da LV Engenharia, não é compartilhada com terceiros nem usada em decisões automatizadas com efeito
-          jurídico. Você a vê na mensagem antes de enviar.
+          A mensagem traz uma classificação interna automática (Alta, Média ou Baixa), calculada a partir de prazo, investimento, projeto e terreno. Ela viaja junto
+          com as demais respostas no link do WhatsApp (passando, portanto, pelo WhatsApp/Meta) e serve somente para a LV Engenharia organizar a ordem de
+          resposta. Não é usada em decisões automatizadas com efeito jurídico, e você a vê na mensagem antes de enviar.
         </p>
       ),
     },

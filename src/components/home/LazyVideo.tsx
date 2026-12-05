@@ -19,6 +19,23 @@ export default function LazyVideo({ src, poster, w, h, mode = "inview", classNam
   const ref = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
+  // estado real do elemento (play() pode ser recusado pelo navegador), não só a intenção do usuário
+  const [playing, setPlaying] = useState(false);
+  const toggle = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (!v.paused) {
+      setPaused(true);
+      return;
+    }
+    if (paused) {
+      // retomada: o efeito volta a tocar respeitando a regra de visibilidade
+      setPaused(false);
+      return;
+    }
+    // o navegador recusou o autoplay: tenta de novo por gesto do usuário (o botão está sobre o vídeo, visível)
+    v.play().catch(() => {});
+  };
 
   useEffect(() => {
     const v = ref.current;
@@ -53,6 +70,8 @@ export default function LazyVideo({ src, poster, w, h, mode = "inview", classNam
   const video = (
     <video
       ref={ref}
+      onPlay={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
       muted
       loop
       playsInline
@@ -77,12 +96,11 @@ export default function LazyVideo({ src, poster, w, h, mode = "inview", classNam
       {!reduced && (
         <button
           type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
-          aria-label={paused ? "Reproduzir vídeo" : "Pausar vídeo"}
+          onClick={toggle}
+          aria-label={playing ? "Pausar vídeo" : "Reproduzir vídeo"}
           className="rotulo absolute bottom-3 right-3 z-10 inline-flex min-h-11 min-w-11 items-center justify-center bg-grafite/70 px-3 text-branco transition-colors hover:text-latao focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-latao"
         >
-          <span aria-hidden="true">{paused ? "Play" : "Pausa"}</span>
+          <span aria-hidden="true">{playing ? "Pausa" : "Play"}</span>
         </button>
       )}
     </div>

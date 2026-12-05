@@ -77,6 +77,19 @@ export default function Hero() {
     };
   }, [mode]);
 
+  // Voltou do 3D para o estático (falha de WebGL ou movimento reduzido): a altura mudou de novo.
+  const was3d = useRef(false);
+  useEffect(() => {
+    if (mode === "3d") {
+      was3d.current = true;
+      return;
+    }
+    if (!was3d.current) return;
+    was3d.current = false;
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(raf);
+  }, [mode]);
+
   const is3d = mode === "3d";
 
   return (
